@@ -1,0 +1,662 @@
+.vaccine-tool {
+  --bg: #f4f7fb;
+  --panel: #ffffff;
+  --text: #1f2937;
+  --muted: #64748b;
+  --border: #e2e8f0;
+  --green: #15803d;
+  --green-bg: #e7f6ec;
+  --amber: #b45309;
+  --amber-bg: #fef3c7;
+  --red: #b91c1c;
+  --red-bg: #fee2e2;
+  --blue: #1d4ed8;
+  --blue-bg: #e5edff;
+  --purple: #6d28d9;
+  --purple-bg: #f0e9ff;
+  --gray: #94a3b8;
+  --gray-bg: #eef2f7;
+  --radius: 14px;
+  --shadow: 0 10px 30px rgba(15, 23, 42, 0.07);
+  background: var(--bg);
+  color: var(--text);
+  border-radius: 18px;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.vaccine-tool *,
+.vaccine-tool *::before,
+.vaccine-tool *::after {
+  box-sizing: border-box;
+}
+
+.vaccine-tool [hidden] {
+  display: none !important;
+}
+
+.vaccine-tool .page {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 24px 16px 48px;
+}
+
+.vaccine-tool .hero {
+  background: linear-gradient(135deg, #e6f4ff 0%, #f3efff 100%);
+  border-radius: 20px;
+  padding: 30px 28px;
+  margin-bottom: 18px;
+}
+
+.vaccine-tool .hero h1 {
+  margin: 0 0 8px;
+  font-size: 28px;
+  line-height: 1.25;
+  letter-spacing: 0.5px;
+}
+
+.vaccine-tool .subtitle {
+  margin: 0;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.vaccine-tool .panel {
+  background: var(--panel);
+  border-radius: var(--radius);
+  padding: 20px;
+  margin-bottom: 18px;
+  box-shadow: var(--shadow);
+}
+
+.vaccine-tool .controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 14px;
+  align-items: end;
+}
+
+.vaccine-tool .field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.vaccine-tool .field label,
+.vaccine-tool .age-label {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.vaccine-tool input[type="date"],
+.vaccine-tool select {
+  height: 42px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #fff;
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+}
+
+.vaccine-tool select {
+  padding-right: 30px;
+}
+
+.vaccine-tool input[type="date"]:focus,
+.vaccine-tool select:focus {
+  outline: 2px solid #bfdbfe;
+  border-color: #93c5fd;
+}
+
+.vaccine-tool .age-box {
+  background: var(--green-bg);
+  border-radius: 10px;
+  padding: 9px 14px;
+}
+
+.vaccine-tool .age-box strong {
+  font-size: 20px;
+  color: var(--green);
+}
+
+.vaccine-tool .origin-legend {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.vaccine-tool .origin-legend b {
+  color: #475569;
+  font-weight: 600;
+}
+
+.vaccine-tool .summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.vaccine-tool .stat {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: var(--panel);
+  border-radius: 12px;
+  padding: 16px 18px;
+  box-shadow: var(--shadow);
+}
+
+.vaccine-tool .stat-num {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+
+.vaccine-tool .stat-label {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.vaccine-tool .stat-num.green { color: var(--green); }
+.vaccine-tool .stat-num.amber { color: var(--amber); }
+.vaccine-tool .stat-num.red { color: var(--red); }
+.vaccine-tool .stat-num.gray { color: var(--gray); }
+
+.vaccine-tool details.collapsible > summary {
+  margin: 0;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.vaccine-tool details.collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+
+.vaccine-tool details.collapsible[open] > summary {
+  margin-bottom: 12px;
+}
+
+.vaccine-tool .toggle-hint {
+  margin-left: auto;
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.vaccine-tool details[open] .when-closed,
+.vaccine-tool details:not([open]) .when-open {
+  display: none;
+}
+
+.vaccine-tool .chevron {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: 10px;
+  border-right: 2px solid var(--muted);
+  border-bottom: 2px solid var(--muted);
+  transform: rotate(45deg);
+  transition: transform 0.2s ease;
+}
+
+.vaccine-tool details[open] .chevron {
+  transform: rotate(-135deg);
+}
+
+.vaccine-tool .panel-intro {
+  margin: 0 0 14px;
+  font-size: 13px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.vaccine-tool .section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 14px;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.vaccine-tool .dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex: none;
+}
+
+.vaccine-tool .dot.green { background: var(--green); }
+.vaccine-tool .dot.amber { background: var(--amber); }
+.vaccine-tool .dot.red { background: var(--red); }
+
+.vaccine-tool .count {
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--muted);
+}
+
+.vaccine-tool .card-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.vaccine-tool .vac-card {
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--green);
+  border-radius: 12px;
+  padding: 14px;
+  background: #fbfdff;
+}
+
+.vaccine-tool .vac-card.amber {
+  border-left-color: var(--amber);
+  background: #fffdf5;
+}
+
+.vaccine-tool .vac-card.red {
+  border-left-color: var(--red);
+  background: #fffafa;
+}
+
+.vaccine-tool .vac-card.gray {
+  border-left-color: var(--gray);
+  background: #fafbfc;
+}
+
+.vaccine-tool .vac-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.vaccine-tool .vac-top h3 {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.vaccine-tool .badge {
+  flex: none;
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.vaccine-tool .badge.free {
+  background: var(--blue-bg);
+  color: var(--blue);
+}
+
+.vaccine-tool .badge.paid {
+  background: var(--purple-bg);
+  color: var(--purple);
+}
+
+.vaccine-tool .badges {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 4px;
+  flex: none;
+}
+
+.vaccine-tool .badge.origin.imported {
+  background: #ffe8d6;
+  color: #c2410c;
+}
+
+.vaccine-tool .badge.origin.optional {
+  background: #e8f5ee;
+  color: #0f766e;
+}
+
+.vaccine-tool .badge.origin.domestic {
+  background: #eef2f7;
+  color: #475569;
+}
+
+.vaccine-tool .badge.origin.unknown {
+  background: #f1f5f9;
+  color: var(--muted);
+}
+
+.vaccine-tool .brands {
+  display: flex;
+  gap: 8px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: #475569;
+}
+
+.vaccine-tool .brands em {
+  flex: none;
+  min-width: 4.2em;
+  font-style: normal;
+  color: var(--muted);
+}
+
+.vaccine-tool .dose {
+  margin: 8px 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+
+.vaccine-tool .dates {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+}
+
+.vaccine-tool .dates span {
+  display: flex;
+  gap: 8px;
+}
+
+.vaccine-tool .dates em {
+  flex: none;
+  min-width: 4.2em;
+  font-style: normal;
+  color: var(--muted);
+}
+
+.vaccine-tool .hint {
+  margin: 10px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.vaccine-tool .hint.green { color: var(--green); }
+.vaccine-tool .hint.amber { color: var(--amber); }
+.vaccine-tool .hint.red { color: var(--red); }
+.vaccine-tool .hint.gray { color: var(--muted); }
+
+.vaccine-tool .note {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.vaccine-tool .empty {
+  margin: 0;
+  font-size: 14px;
+  color: var(--muted);
+}
+
+.vaccine-tool .table-wrap {
+  overflow-x: auto;
+}
+
+.vaccine-tool table {
+  width: 100%;
+  min-width: 1040px;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 0;
+}
+
+.vaccine-tool th,
+.vaccine-tool td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+}
+
+.vaccine-tool th {
+  background: #f8fafc;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vaccine-tool tbody tr:hover {
+  background: #f8fafc;
+}
+
+.vaccine-tool .cell-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.vaccine-tool .cell-note {
+  min-width: 220px;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.vaccine-tool .status {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.vaccine-tool .status.green {
+  background: var(--green-bg);
+  color: var(--green);
+}
+
+.vaccine-tool .status.amber {
+  background: var(--amber-bg);
+  color: var(--amber);
+}
+
+.vaccine-tool .status.red {
+  background: var(--red-bg);
+  color: var(--red);
+}
+
+.vaccine-tool .status.gray {
+  background: var(--gray-bg);
+  color: #475569;
+}
+
+.vaccine-tool td small {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.vaccine-tool footer {
+  padding: 0 6px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.vaccine-tool .region-note {
+  margin: 0 0 6px;
+}
+
+.vaccine-tool .disclaimer {
+  margin: 0;
+  font-size: 12px;
+}
+
+@media (max-width: 640px) {
+  .vaccine-tool .page {
+    padding: 16px 12px 40px;
+  }
+
+  .vaccine-tool .hero {
+    padding: 22px 16px;
+    border-radius: 16px;
+  }
+
+  .vaccine-tool .hero h1 {
+    font-size: 22px;
+  }
+
+  .vaccine-tool .subtitle {
+    font-size: 13px;
+  }
+
+  .vaccine-tool .panel {
+    padding: 14px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+  }
+
+  .vaccine-tool .controls {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .vaccine-tool input[type="date"],
+  .vaccine-tool select {
+    font-size: 16px;
+  }
+
+  .vaccine-tool .age-box {
+    grid-column: 1 / -1;
+  }
+
+  .vaccine-tool .summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .vaccine-tool .stat {
+    padding: 12px 14px;
+  }
+
+  .vaccine-tool .stat-num {
+    font-size: 24px;
+  }
+
+  .vaccine-tool .card-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .vaccine-tool .section-title {
+    font-size: 16px;
+    flex-wrap: wrap;
+  }
+
+  .vaccine-tool .toggle-hint {
+    display: none;
+  }
+
+  .vaccine-tool .vac-top {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .vaccine-tool .badges {
+    justify-content: flex-start;
+  }
+
+  .vaccine-tool .table-wrap {
+    overflow: visible;
+  }
+
+  .vaccine-tool table {
+    min-width: 0;
+    border-collapse: separate;
+    border-spacing: 0;
+    font-size: 13px;
+  }
+
+  .vaccine-tool table thead {
+    display: none;
+  }
+
+  .vaccine-tool table tbody {
+    display: block;
+  }
+
+  .vaccine-tool table tbody tr {
+    display: block;
+    margin-bottom: 10px;
+    padding: 12px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    background: #fff;
+  }
+
+  .vaccine-tool table tbody tr:hover {
+    background: #fff;
+  }
+
+  .vaccine-tool table tbody td {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    border: 0;
+    text-align: right;
+  }
+
+  .vaccine-tool table tbody td::before {
+    flex: none;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: left;
+  }
+
+  .vaccine-tool table tbody td:nth-child(1)::before { content: "疫苗"; }
+  .vaccine-tool table tbody td:nth-child(2)::before { content: "剂次"; }
+  .vaccine-tool table tbody td:nth-child(3)::before { content: "类型"; }
+  .vaccine-tool table tbody td:nth-child(4)::before { content: "厂家来源"; }
+  .vaccine-tool table tbody td:nth-child(5)::before { content: "最早接种"; }
+  .vaccine-tool table tbody td:nth-child(6)::before { content: "最晚接种"; }
+  .vaccine-tool table tbody td:nth-child(7)::before { content: "可补种至"; }
+  .vaccine-tool table tbody td:nth-child(8)::before { content: "状态"; }
+  .vaccine-tool table tbody td:nth-child(9)::before { content: "备注"; }
+
+  .vaccine-tool table tbody td:nth-child(1) {
+    white-space: normal;
+    word-break: break-word;
+  }
+
+  .vaccine-tool table tbody td:nth-child(8) {
+    display: block;
+  }
+
+  .vaccine-tool table tbody td:nth-child(8)::before {
+    display: block;
+    margin-bottom: 2px;
+  }
+
+  .vaccine-tool table tbody td:nth-child(9) {
+    display: block;
+    min-width: 0;
+    text-align: left;
+    padding-top: 8px;
+  }
+
+  .vaccine-tool table tbody td:nth-child(9)::before {
+    display: block;
+    margin-bottom: 4px;
+  }
+}
