@@ -171,6 +171,7 @@
 .vaccine-tool .stat-num.red { color: var(--red); }
 .vaccine-tool .stat-num.gray { color: var(--gray); }
 .vaccine-tool .stat-num.done { color: var(--done); }
+.vaccine-tool .stat-num.skip { color: var(--muted); }
 
 .vaccine-tool details.collapsible > summary {
   margin: 0;
@@ -290,6 +291,12 @@
   background: #f5fbfa;
 }
 
+.vaccine-tool .vac-card.skip {
+  border-left-color: var(--gray);
+  background: #fafbfc;
+  opacity: 0.88;
+}
+
 .vaccine-tool .vac-top {
   display: flex;
   align-items: flex-start;
@@ -406,6 +413,7 @@
 .vaccine-tool .hint.red { color: var(--red); }
 .vaccine-tool .hint.gray { color: var(--muted); }
 .vaccine-tool .hint.done { color: var(--done); }
+.vaccine-tool .hint.skip { color: var(--muted); }
 
 .vaccine-tool .note {
   margin: 8px 0 0;
@@ -416,12 +424,21 @@
   color: var(--muted);
 }
 
-.vaccine-tool .vac-check {
+.vaccine-tool .vac-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   margin-top: 10px;
-  padding: 7px 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+
+.vaccine-tool .vac-act {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
   border-radius: 8px;
   background: #f1f5f9;
   font-size: 12.5px;
@@ -432,22 +449,85 @@
   transition: background 0.15s ease, color 0.15s ease;
 }
 
-.vaccine-tool .vac-check:hover {
+.vaccine-tool .vac-act:hover {
   background: #e7eef8;
 }
 
-.vaccine-tool .vac-check.on {
+.vaccine-tool .vac-act.on {
   background: var(--done-bg);
   color: var(--done);
 }
 
-.vaccine-tool .vac-check input {
+.vaccine-tool .vac-act.skip.on {
+  background: var(--gray-bg);
+  color: #475569;
+}
+
+.vaccine-tool .vac-act input {
   flex: none;
-  width: 16px;
-  height: 16px;
+  width: 15px;
+  height: 15px;
   margin: 0;
   accent-color: var(--done);
   cursor: pointer;
+}
+
+.vaccine-tool .vac-act.skip input {
+  accent-color: var(--gray);
+}
+
+.vaccine-tool .vac-act input:disabled {
+  cursor: not-allowed;
+}
+
+.vaccine-tool .vac-mark-date {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  font-family: inherit;
+  font-size: 12.5px;
+  color: var(--text);
+}
+
+.vaccine-tool .vac-mark-date:focus {
+  outline: 2px solid #bfdbfe;
+  outline-offset: 1px;
+  border-color: #93c5fd;
+}
+
+.vaccine-tool .vac-mark-date:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.vaccine-tool .shift {
+  margin: 8px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--amber);
+}
+
+.vaccine-tool .next {
+  margin: 8px 0 0;
+  padding: 7px 10px;
+  border-radius: 8px;
+  background: var(--green-bg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--green);
+}
+
+.vaccine-tool .next.all {
+  background: var(--done-bg);
+  color: var(--done);
+}
+
+.vaccine-tool .next.late {
+  background: var(--red-bg);
+  color: var(--red);
 }
 
 .vaccine-tool .empty {
@@ -532,6 +612,11 @@
 .vaccine-tool .status.done {
   background: var(--done-bg);
   color: var(--done);
+}
+
+.vaccine-tool .status.skip {
+  background: var(--gray-bg);
+  color: #475569;
 }
 
 .vaccine-tool td small {
@@ -623,6 +708,17 @@
   .vaccine-tool .vac-top {
     flex-direction: column;
     align-items: flex-start;
+  }
+
+  .vaccine-tool .vac-act {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .vaccine-tool .vac-mark-date {
+    flex: 1 1 100%;
+    width: 100%;
+    font-size: 16px;
   }
 
   .vaccine-tool .badges {

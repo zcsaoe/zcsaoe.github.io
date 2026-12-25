@@ -31,8 +31,11 @@
     birthMs: null,
     category: "all",
     origin: "all",
-    doneMap: {}
+    doneMap: {},
+    pendingDates: {}
   };
+
+  var TODAY = { ms: 0, iso: "" };
 
   var STORAGE_KEY = "baby-vaccine-prefs";
 
@@ -51,8 +54,18 @@
     try {
       var done = {};
       Object.keys(state.doneMap).forEach(function (k) {
-        var ids = state.doneMap[k];
-        if (ids && ids.length) done[k] = ids.slice();
+        var rec = state.doneMap[k];
+        if (!rec) return;
+        var out = {};
+        Object.keys(rec).forEach(function (id) {
+          var mark = rec[id];
+          if (!mark) return;
+          var one = {};
+          if (mark.date) one.date = mark.date;
+          if (mark.skip) one.skip = true;
+          if (one.date || one.skip) out[id] = one;
+        });
+        if (Object.keys(out).length) done[k] = out;
       });
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
         birthday: els.birthday.value,
@@ -70,19 +83,41 @@
     return (els.birthday.value || "") + "|" + state.regionKey;
   }
 
-  function currentDoneIds() {
+  function currentDone() {
     var key = doneKey();
-    if (!state.doneMap[key]) state.doneMap[key] = [];
+    if (!state.doneMap[key]) state.doneMap[key] = {};
     return state.doneMap[key];
   }
 
-  function setDone(id, checked) {
+  function getMark(id) {
+    var rec = state.doneMap[doneKey()];
+    return rec && rec[id] ? rec[id] : null;
+  }
+
+  function dropPending(id) {
+    if (state.pendingDates[id]) delete state.pendingDates[id];
+  }
+
+  function markDone(id, dateISO) {
+    currentDone()[id] = { date: dateISO || "" };
+    dropPending(id);
+    savePrefs();
+  }
+
+  function markSkip(id) {
+    currentDone()[id] = { skip: true };
+    dropPending(id);
+    savePrefs();
+  }
+
+  function clearMark(id) {
     var key = doneKey();
-    var ids = currentDoneIds();
-    var idx = ids.indexOf(id);
-    if (checked && idx === -1) ids.push(id);
-    if (!checked && idx !== -1) ids.splice(idx, 1);
-    if (ids.length === 0) delete state.doneMap[key];
+    var rec = state.doneMap[key];
+    if (rec) {
+      delete rec[id];
+      if (Object.keys(rec).length === 0) delete state.doneMap[key];
+    }
+    dropPending(id);
     savePrefs();
   }
 
@@ -158,25 +193,108 @@
     return text.trim() + "（" + days + " 天）";
   }
 
-  function evaluate(vaccine, birthMs, nowMs) {
-    var minMs = addAge(birthMs, vaccine.minAgeMonths, vaccine.minAgeDays);
-    var maxMs = vaccine.maxAgeMonths == null ? null : addAge(birthMs, vaccine.maxAgeMonths, vaccine.maxAgeDays);
-    var catchUpMs = vaccine.catchUpUntilMonths == null && vaccine.catchUpUntilDays == null
-      ? null
-      : addAge(birthMs, vaccine.catchUpUntilMonths, vaccine.catchUpUntilDays);
+  function toISO(ms) {
+    var d = new Date(ms);
+    return d.getUTCFullYear() + "-" + pad2(d.getUTCMonth() + 1) + "-" + pad2(d.getUTCDate());
+  }
 
-    var status;
-    if (nowMs < minMs) status = "upcoming";
-    else if (maxMs === null || nowMs <= maxMs) status = "available";
-    else if (catchUpMs !== null && nowMs > catchUpMs) status = "expired";
-    else status = "overdue";
+  function readMark(rec) {
+    if (!rec || typeof rec !== "object") return null;
+    if (rec.skip) return { skip: true, dateISO: "", dateMs: null };
+    var dateISO = typeof rec.date === "string" ? rec.date : "";
+    var dateMs = parseISO(dateISO);
+    if (dateMs === null) dateISO = "";
+    return { skip: false, dateISO: dateISO, dateMs: dateMs };
+  }
 
-    return Object.assign({}, vaccine, { minMs: minMs, maxMs: maxMs, catchUpMs: catchUpMs, status: status });
+  function buildItems(vaccines, birthMs, nowMs, doneRec) {
+    var groups = {};
+    vaccines.forEach(function (v) {
+      (groups[v.name] = groups[v.name] || []).push(v);
+    });
+
+    var byId = {};
+
+    Object.keys(groups).forEach(function (name) {
+      var list = groups[name].slice().sort(function (a, b) { return a.dose - b.dose; });
+      var prevBaseMs = null;
+      var prevMonths = 0;
+      var prevDays = 0;
+      var hasPrev = false;
+
+      list.forEach(function (v) {
+        var ageMinMs = addAge(birthMs, v.minAgeMonths, v.minAgeDays);
+        var maxMs = v.maxAgeMonths == null ? null : addAge(birthMs, v.maxAgeMonths, v.maxAgeDays);
+        var catchUpMs = v.catchUpUntilMonths == null && v.catchUpUntilDays == null
+          ? null
+          : addAge(birthMs, v.catchUpUntilMonths, v.catchUpUntilDays);
+
+        var minMs = ageMinMs;
+        if (prevBaseMs !== null && hasPrev) {
+          var monthsGap = Math.max(0, (v.minAgeMonths || 0) - prevMonths);
+          var daysGap = (v.minAgeDays || 0) - prevDays;
+          if (daysGap < 0) {
+            if (monthsGap > 0) {
+              monthsGap -= 1;
+              daysGap += 30;
+            } else {
+              daysGap = 0;
+            }
+          }
+          minMs = Math.max(ageMinMs, addAge(prevBaseMs, monthsGap, daysGap));
+        }
+
+        var mark = readMark(doneRec[v.id]);
+        var status;
+        if (mark && mark.skip) status = "skipped";
+        else if (mark) status = "done";
+        else if (nowMs < minMs) status = "upcoming";
+        else if (maxMs === null || nowMs <= maxMs) status = "available";
+        else if (catchUpMs !== null && nowMs > catchUpMs) status = "expired";
+        else status = "overdue";
+
+        byId[v.id] = Object.assign({}, v, {
+          minMs: minMs,
+          ageMinMs: ageMinMs,
+          maxMs: maxMs,
+          catchUpMs: catchUpMs,
+          status: status,
+          mark: mark,
+          shifted: minMs > ageMinMs,
+          nextItem: null
+        });
+
+        if (mark && mark.skip) prevBaseMs = null;
+        else prevBaseMs = mark && mark.dateMs !== null ? mark.dateMs : minMs;
+        prevMonths = v.minAgeMonths || 0;
+        prevDays = v.minAgeDays || 0;
+        hasPrev = true;
+      });
+    });
+
+    Object.keys(groups).forEach(function (name) {
+      var list = groups[name].slice().sort(function (a, b) { return a.dose - b.dose; });
+      list.forEach(function (v, i) {
+        if (list[i + 1]) byId[v.id].nextItem = byId[list[i + 1].id];
+      });
+    });
+
+    return vaccines.map(function (v) { return byId[v.id]; });
   }
 
   function statusMeta(item, nowMs) {
-    if (item.done) {
-      return { label: "已接种", cls: "done", detail: "已标记完成，无需再安排" };
+    if (item.status === "done") {
+      return {
+        label: "已接种",
+        cls: "done",
+        detail: item.mark && item.mark.dateMs !== null
+          ? "接种日期 " + formatDate(item.mark.dateMs)
+          : "已标记完成，未记录接种日期"
+      };
+    }
+
+    if (item.status === "skipped") {
+      return { label: "已放弃", cls: "skip", detail: "已标记为不接种，可取消勾选恢复" };
     }
 
     if (item.status === "available") {
@@ -239,17 +357,53 @@
       : "第 " + item.dose + " 剂 / 共 " + item.totalDoses + " 剂";
   }
 
-  function canToggle(item) {
-    return item.done || item.status === "available" || item.status === "overdue";
+  function actionsHTML(item) {
+    var isDone = item.status === "done";
+    var isSkip = item.status === "skipped";
+    var dateVal = isDone && item.mark && item.mark.dateISO
+      ? item.mark.dateISO
+      : state.pendingDates[item.id] || TODAY.iso;
+    var birthISO = els.birthday.value || "";
+
+    return (
+      '<div class="vac-actions">' +
+        '<label class="vac-act done' + (isDone ? " on" : "") + '">' +
+          '<input type="checkbox" class="vac-mark-done" data-vac-id="' + item.id + '"' +
+            (isDone ? " checked" : "") + (isSkip ? " disabled" : "") + ">" +
+          "<span>已接种</span>" +
+        "</label>" +
+        '<input type="date" class="vac-mark-date" data-vac-id="' + item.id + '" value="' + dateVal + '"' +
+          (birthISO ? ' min="' + birthISO + '"' : "") + ' max="' + TODAY.iso + '"' +
+          (isSkip ? " disabled" : "") + ">" +
+        '<label class="vac-act skip' + (isSkip ? " on" : "") + '">' +
+          '<input type="checkbox" class="vac-mark-skip" data-vac-id="' + item.id + '"' +
+            (isSkip ? " checked" : "") + ">" +
+          "<span>放弃接种</span>" +
+        "</label>" +
+      "</div>"
+    );
   }
 
-  function checkHTML(item) {
-    if (!canToggle(item)) return "";
+  function shiftHTML(item) {
+    if (!item.shifted) return "";
+    return '<p class="shift">上一剂已接种，本剂最早时间按上一剂实际接种日期顺延</p>';
+  }
+
+  function nextHTML(item) {
+    if (item.status !== "done") return "";
+    if (!item.nextItem) {
+      return '<p class="next all">该疫苗全程接种已完成</p>';
+    }
+    var next = item.nextItem;
+    var warn = "";
+    if (next.status === "expired") {
+      warn = "，已超过该剂的可接种年龄，可能无法补种";
+    } else if (next.maxMs !== null && next.minMs > next.maxMs) {
+      warn = "，已超过该剂建议最晚时间 " + formatDate(next.maxMs) + "，请尽快咨询接种门诊";
+    }
     return (
-      '<label class="vac-check' + (item.done ? " on" : "") + '">' +
-        '<input type="checkbox" class="vac-check-input" data-vac-id="' + item.id + '"' + (item.done ? " checked" : "") + ">" +
-        "<span>" + (item.done ? "已接种（取消勾选可撤销）" : "标记为已接种") + "</span>" +
-      "</label>"
+      '<p class="next' + (warn ? " late" : "") + '">下一剂：第 ' + next.dose + " 剂 / 共 " + next.totalDoses +
+        " 剂，最早 " + formatDate(next.minMs) + " 可接种" + warn + "</p>"
     );
   }
 
@@ -273,10 +427,12 @@
             ? ""
             : "<span><em>可补种至</em>" + formatDate(item.catchUpMs) + "</span>") +
         "</div>" +
+        shiftHTML(item) +
         '<p class="hint ' + meta.cls + '">' + meta.label + " · " + meta.detail + "</p>" +
+        nextHTML(item) +
         (item.brands ? '<p class="brands"><em>厂家</em>' + item.brands + "</p>" : "") +
         (item.note ? '<p class="note">' + item.note + "</p>" : "") +
-        checkHTML(item) +
+        actionsHTML(item) +
       "</article>"
     );
   }
@@ -330,6 +486,8 @@
       "数据来源：" + region.name + " · " + region.dataVersion + "。" + region.note;
 
     var now = todayMs();
+    TODAY.ms = now;
+    TODAY.iso = toISO(now);
 
     if (state.birthMs === null) {
       showPlaceholder("请先选择宝宝生日");
@@ -342,12 +500,8 @@
 
     els.ageText.textContent = ageText(state.birthMs, now);
 
-    var doneIds = currentDoneIds();
-    var items = region.vaccines.map(function (v) {
-      var item = evaluate(v, state.birthMs, now);
-      item.done = doneIds.indexOf(item.id) !== -1;
-      return item;
-    });
+    var doneRec = state.doneMap[doneKey()] || {};
+    var items = buildItems(region.vaccines, state.birthMs, now, doneRec);
 
     var filtered = items.filter(function (i) {
       var okCategory = state.category === "all" || i.category === state.category;
@@ -355,17 +509,24 @@
     });
 
     var available = filtered
-      .filter(function (i) { return i.status === "available" && !i.done; })
+      .filter(function (i) { return i.status === "available"; })
       .sort(byLatest);
 
     var doneItems = filtered
-      .filter(function (i) { return i.done; })
+      .filter(function (i) { return i.status === "done"; })
       .sort(function (a, b) {
+        if (a.mark && a.mark.dateMs !== null && b.mark && b.mark.dateMs !== null) {
+          return b.mark.dateMs - a.mark.dateMs;
+        }
         return a.minMs - b.minMs || a.name.localeCompare(b.name, "zh");
       });
 
+    var skipped = filtered
+      .filter(function (i) { return i.status === "skipped"; })
+      .sort(function (a, b) { return a.minMs - b.minMs || a.name.localeCompare(b.name, "zh"); });
+
     var overdue = filtered
-      .filter(function (i) { return i.status === "overdue" && !i.done; })
+      .filter(function (i) { return i.status === "overdue"; })
       .sort(function (a, b) {
         if (a.catchUpMs !== null && b.catchUpMs !== null) return a.catchUpMs - b.catchUpMs;
         if (a.catchUpMs !== null) return -1;
@@ -374,12 +535,12 @@
       });
 
     var expired = filtered
-      .filter(function (i) { return i.status === "expired" && !i.done; })
+      .filter(function (i) { return i.status === "expired"; })
       .sort(function (a, b) { return a.maxMs - b.maxMs; });
 
     var upcoming = filtered
       .filter(function (i) {
-        return !i.done && i.status === "upcoming" && diffDays(now, i.minMs) <= 30;
+        return i.status === "upcoming" && diffDays(now, i.minMs) <= 30;
       })
       .sort(function (a, b) { return a.minMs - b.minMs; });
 
@@ -390,6 +551,7 @@
     els.summary.innerHTML =
       '<div class="stat"><span class="stat-num green">' + available.length + '</span><span class="stat-label">现在可接种</span></div>' +
       '<div class="stat"><span class="stat-num done">' + doneItems.length + '</span><span class="stat-label">已接种</span></div>' +
+      '<div class="stat"><span class="stat-num skip">' + skipped.length + '</span><span class="stat-label">已放弃接种</span></div>' +
       '<div class="stat"><span class="stat-num red">' + overdue.length + '</span><span class="stat-label">已超期，仍可补种</span></div>' +
       '<div class="stat"><span class="stat-num gray">' + expired.length + '</span><span class="stat-label">已超期，不可补种</span></div>' +
       '<div class="stat"><span class="stat-num amber">' + upcoming.length + '</span><span class="stat-label">30 天内可接种</span></div>' +
@@ -399,11 +561,11 @@
     els.availableEmpty.hidden = available.length > 0;
     els.availableCount.textContent = "（" + available.length + " 项）";
 
-    var merged = overdue.concat(expired, doneItems);
+    var merged = overdue.concat(expired, doneItems, skipped);
     els.overdueList.innerHTML = merged.map(function (i) { return cardHTML(i, now); }).join("");
     els.overdueCount.textContent = "（" + merged.length + " 项）";
     els.overduePanel.hidden = merged.length === 0;
-    els.overdueIntro.textContent = overdueIntroText(doneItems.length, overdue.length, expired.length);
+    els.overdueIntro.textContent = overdueIntroText(doneItems.length, skipped.length, overdue.length, expired.length);
 
     els.upcomingList.innerHTML = upcoming.map(function (i) { return cardHTML(i, now); }).join("");
     els.upcomingEmpty.hidden = upcoming.length > 0;
@@ -414,9 +576,10 @@
     els.tableEmpty.hidden = rows.length > 0;
   }
 
-  function overdueIntroText(doneCount, overdueCount, expiredCount) {
+  function overdueIntroText(doneCount, skipCount, overdueCount, expiredCount) {
     var parts = [];
-    if (doneCount > 0) parts.push("已完成 " + doneCount + " 项接种");
+    if (doneCount > 0) parts.push("已接种 " + doneCount + " 项");
+    if (skipCount > 0) parts.push("已放弃 " + skipCount + " 项");
     if (overdueCount > 0) parts.push(overdueCount + " 项已超过建议接种时间，仍可补种");
     if (expiredCount > 0) parts.push(expiredCount + " 项已超过该疫苗的可接种年龄，无法补种");
     if (parts.length === 0) return "";
@@ -450,9 +613,24 @@
       }
       if (prefs.done && typeof prefs.done === "object") {
         Object.keys(prefs.done).forEach(function (k) {
-          var ids = prefs.done[k];
-          if (!Array.isArray(ids)) return;
-          state.doneMap[k] = ids.filter(function (id) { return typeof id === "string"; });
+          var src = prefs.done[k];
+          if (!src) return;
+          var rec = {};
+          if (Array.isArray(src)) {
+            src.forEach(function (id) {
+              if (typeof id === "string") rec[id] = { date: "" };
+            });
+          } else if (typeof src === "object") {
+            Object.keys(src).forEach(function (id) {
+              var mark = src[id];
+              if (!mark || typeof mark !== "object") return;
+              var one = {};
+              if (typeof mark.date === "string" && mark.date) one.date = mark.date;
+              if (mark.skip) one.skip = true;
+              if (one.date || one.skip) rec[id] = one;
+            });
+          }
+          if (Object.keys(rec).length) state.doneMap[k] = rec;
         });
       }
     }
@@ -472,12 +650,14 @@
 
     els.birthday.addEventListener("change", function () {
       state.birthMs = parseISO(els.birthday.value);
+      state.pendingDates = {};
       savePrefs();
       render();
     });
 
     els.region.addEventListener("change", function () {
       state.regionKey = els.region.value;
+      state.pendingDates = {};
       savePrefs();
       render();
     });
@@ -498,11 +678,45 @@
     if (root) {
       root.addEventListener("change", function (e) {
         var input = e.target;
-        if (!input || !input.classList || !input.classList.contains("vac-check-input")) return;
+        if (!input || !input.classList) return;
         var id = input.getAttribute("data-vac-id");
         if (!id) return;
-        setDone(id, input.checked);
-        render();
+
+        if (input.classList.contains("vac-mark-done")) {
+          if (input.checked) {
+            var row = input.closest ? input.closest(".vac-actions") : null;
+            var dateEl = row ? row.querySelector(".vac-mark-date") : null;
+            var dateISO = dateEl && dateEl.value ? dateEl.value : TODAY.iso;
+            markDone(id, dateISO);
+            if (els.overduePanel) els.overduePanel.open = true;
+          } else {
+            clearMark(id);
+          }
+          render();
+          return;
+        }
+
+        if (input.classList.contains("vac-mark-skip")) {
+          if (input.checked) {
+            markSkip(id);
+            if (els.overduePanel) els.overduePanel.open = true;
+          } else {
+            clearMark(id);
+          }
+          render();
+          return;
+        }
+
+        if (input.classList.contains("vac-mark-date")) {
+          if (!input.value) return;
+          var mark = getMark(id);
+          if (mark && !mark.skip) {
+            markDone(id, input.value);
+            render();
+          } else {
+            state.pendingDates[id] = input.value;
+          }
+        }
       });
     }
 
